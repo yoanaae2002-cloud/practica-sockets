@@ -449,3 +449,36 @@ OK UDP
 
 TCP lo usaría cuando no puedo perder datos (un chat, archivos, comandos). UDP tiene sentido cuando importa más la rapidez que la fiabilidad (juegos, streaming, consultas pequeñas).
 
+---
+
+## 17. Mini-reto: ¿por qué necesitamos concurrencia?
+
+Modifiqué el servidor para que, después de aceptar un cliente, mantuviera la conversación como máximo 30 segundos o hasta recibir `SALIR`. Después hice la prueba:
+
+1. Arranqué el servidor.
+2. Conecté el **Cliente A** y lo dejé conectado.
+3. Mientras A seguía conectado, arranqué el **Cliente B**.
+
+El Cliente B consiguió establecer la conexión, pero no recibió respuesta
+al enviar un mensaje porque el servidor seguía atendiendo al Cliente A.
+Cuando escribí SALIR en el Cliente A, el servidor respondió BYE y se cerró.
+El Cliente B no pudo continuar la comunicación y apareció un error
+ConnectionResetError al intentar recibir una respuesta.
+```
+    yoana@Ordenador:~/practica-sockets$ python3 cliente_tcp.py
+    Conectado. Comandos: HOLA|nombre, HORA, SALIR
+    > HOLA
+    Traceback (most recent call last):
+    File "/home/yoana/practica-sockets/cliente_tcp.py", line 22, in <module>
+        respuesta = cliente.recv(1024).decode("utf-8").strip()
+                    ~~~~~~~~~~~~^^^^^^
+    ConnectionResetError: [Errno 104] Connection reset by peer
+```
+
+**Qué observé:** el cliente B no recibió respuesta mientras A estaba conectado. B parece que se conecta (el sistema operativo completa la conexión), pero el servidor no le hace caso.
+
+**Por qué pasa:** mi servidor tiene un solo hilo y hace las cosas en orden: primero `accept()` y después el bucle de `recv()` con A. Mientras está dentro de ese bucle no puede volver a `accept()`, así que no puede atender a B hasta que A termine.
+
+**Arquitectura que propondría (sin implementarla):** que el hilo principal se quede solo en un bucle `while True` haciendo `accept()`, y que por cada cliente aceptado se lance un hilo nuevo  que se encargue de la conversación con ese cliente. Así `accept()` siempre está libre para el siguiente. Esto es justo lo que se hará en el chat multiusuario.
+
+---
