@@ -491,6 +491,38 @@ ConnectionResetError al intentar recibir una respuesta.
 | Cliente conectado sin enviar | `recv()` espera o salta el timeout | Es una operación bloqueante |
 | Cliente se cierra | `recv()` devuelve `b""` | Cierre ordenado del otro extremo |
 | Servidor termina con cliente conectado | Reset o `BrokenPipe` en el cliente | El otro extremo desapareció |
+### Historial de Git
+
+Comando:
+
+    git log --oneline --graph --all
+
+Resultado:
+
+    * 4f553af (HEAD -> develop) Entrega final
+    * 722cd20 feat: Mini reto final
+    * 03e1561 feat: comparar comunicación TCP y UDP
+    * a92029c Fase 12 :errores provocados y diagnóstico
+    * d11b176 feat: añadir protocolo básico de comandos
+    * 635827a Fase 10 : TCP flujo de bytes
+    * f045615 Fase 9 :operaciones bloqueantes y timeouts
+    * cd436de Fase 8 : Mantener una conversación: varios mensajes
+    * 0fbea19 feat: implementar servidor eco TCP
+    * 2ff38dc Fase 5 crear nuestro cliente TCP
+    * 3e2a94f fix: cerrar sockets y permitir reutilización del puerto
+    * 52ba3ae feat: aceptar primera conexión TCP
+    * 5c14ebf feat: crear socket servidor TCP y comprobar puerto en escucha
+    * e744876 chore: crear estructura inicial de la práctica
+
+Qué se ve (fácil):
+
+- Cada línea es un **commit**: una foto del proyecto guardada en ese momento.
+- El código del principio (`4f553af`, `722cd20`...) es el identificador de cada commit.
+- Cada commit representa un cambio o una fase del proyecto.
+- `HEAD -> develop` indica que estamos trabajando actualmente en la rama `develop`.
+- El último commit es `Entrega final`, donde se guarda la versión final de la práctica.
+- El historial muestra los cambios realizados desde la creación del proyecto hasta la entrega final.
+
 
 ---
 
