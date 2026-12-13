@@ -258,3 +258,29 @@ Probé también a cerrar el cliente con Ctrl+C. En ese caso el servidor recibe `
 **¿Qué significa `recv() == b""`?** Que el otro extremo ha cerrado la conexión de forma ordenada. No es un mensaje vacío normal, es el aviso de que ya no va a mandar más. Si no lo controlo, el servidor se quedaría en un bucle infinito.
 
 ---
+
+## 12. Fase 9: operaciones bloqueantes y timeouts
+
+`accept()`, `recv()` y `connect()` pueden quedarse esperando. Eso no es un fallo, pero un programa real tiene que decidir cuánto está dispuesto a esperar.
+
+| Operación | Qué espera |
+|---|---|
+| `accept()` | Que llegue un cliente nuevo. |
+| `recv()` | Que lleguen datos o que el otro extremo cierre. |
+| `connect()` | Que la conexión se establezca o falle. |
+
+Experimento: conecté con `nc` y no escribí nada.
+
+- **Sin timeout**, el servidor se quedó esperando para siempre.
+- **Con `conexion.settimeout(10)`**, a los 10 segundos saltó `socket.timeout` y el servidor mostró "El cliente ha tardado demasiado".
+
+```
+Servidor escuchando en 127.0.0.1:5000
+Esperando a un cliente...
+Cliente conectado: ('127.0.0.1', 40912)
+El cliente ha tardado demasiado
+Conexión con el cliente cerrada
+Servidor cerrado
+```
+
+--- 

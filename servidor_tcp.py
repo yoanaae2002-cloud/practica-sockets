@@ -12,9 +12,14 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
 
     conexion, direccion = servidor.accept()
     print("Cliente conectado:", direccion)
+    conexion.settimeout(10)
 
     while True:
-        datos = conexion.recv(1024)
+        try:
+            datos = conexion.recv(1024)
+        except socket.timeout:
+            print(f"El cliente ha tardado demasiado")
+            break
         if datos == b"":
             print("Cliente desconectado")
             break
