@@ -1,16 +1,105 @@
-# Práctica guiada UT03 - Sockets
+# Práctica guiada UT03: primeros pasos con sockets
 
-Autora: Yoana Alvarez Estevez
+**Alumna:** Yoana Álvarez Estévez
+**Módulo:** Programación de Servicios y Procesos (PSP)
+**Unidad:** UT03 · Programación de comunicaciones en red
+**Ciclo:** CFGS Desarrollo de Aplicaciones Multiplataforma · 2º DAM
 
-## Fase 1: Servidor TCP en escucha
+---
 
-**¿Qué diferencia existe entre que el programa imprima "Servidor escuchando" y comprobar con ss que el sistema operativo tiene el puerto en LISTEN?**
+## 1. Introducción
 
-El `print` solo muestra lo que el programa dice de sí mismo. `ss` consulta al kernel, que es quien realmente gestiona el puerto. Con `ss` compruebo que el puerto está en estado LISTEN y con `lsof` qué proceso lo posee.
+En esta práctica hice un cliente y un servidor con sockets en Python, primero con TCP y al final con UDP. La idea no era copiar un programa ya hecho, sino fijarme en qué pasa en cada paso y comprobarlo con el sistema operativo.
 
-Evidencia:
+Trabajé en Windows, pero usé **WSL con Ubuntu**, porque la práctica usa comandos de Linux (`ss`, `lsof`, `nc`). Todo se probó en la misma máquina con `127.0.0.1` (loopback) y con dos terminales abiertas: una para el servidor (T1) y otra para el cliente o para las herramientas de prueba (T2). El navegador no lo usé como cliente porque habla HTTP y mi servidor todavía no.
 
-    $ ss -ltn | grep 5000
-    LISTEN 0      128         127.0.0.1:5000      0.0.0.0:*
-    $ lsof -i :5000
-    python3 2162 yoana 3u  IPv4 233935      0t0  TCP localhost:5000 (LISTEN)
+El trabajo lo fui guardando en Git, con un commit al terminar cada fase en la rama `develop`.
+
+Estructura de la carpeta:
+
+```
+practica-sockets/
+├── servidor_tcp.py
+├── cliente_tcp.py
+├── servidor_udp.py
+├── cliente_udp.py
+└── README.md
+```
+
+---
+
+## 2. Fase 1: servidor TCP en escucha
+
+Lo primero fue crear el socket, hacerle `bind` a `127.0.0.1:5000` y ponerlo en `listen()`, sin aceptar clientes todavía.
+
+```python
+import socket
+
+HOST = "127.0.0.1"
+PORT = 5000
+
+servidor = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+servidor.bind((HOST, PORT))
+servidor.listen()
+print(f"Servidor escuchando en {HOST}:{PORT}")
+input("Pulsa ENTER para cerrar el servidor...")
+servidor.close()
+```
+
+| Elemento | Qué significa |
+|---|---|
+| `AF_INET` | Uso direcciones IPv4. |
+| `SOCK_STREAM` | Socket orientado a conexión, o sea TCP. |
+| `bind()` | Asocia el socket a una IP y un puerto locales. |
+| `listen()` | Pone el socket en modo escucha. |
+
+Con el servidor en marcha, desde la otra terminal comprobé el puerto con `ss` y con `lsof`:
+
+```
+$ ss -ltn | grep 5000
+LISTEN 0      128         127.0.0.1:5000      0.0.0.0:*
+$ lsof -i :5000
+python3 2162 yoana 3u  IPv4 233935      0t0  TCP localhost:5000 (LISTEN)
+```
+
+El `LISTEN` en `127.0.0.1:5000` confirma que el puerto está en escucha, y `lsof` me dice que el dueño es el proceso `python3` con PID 2162. Al pulsar ENTER en el servidor y repetir `ss`, ya no salía nada.
+
+**¿Qué diferencia hay entre que el programa imprima "Servidor escuchando" y comprobar con `ss` que el puerto está en LISTEN?**
+
+El `print` solo es lo que el programa dice de sí mismo. `ss` le pregunta al sistema operativo (al kernel), que es el que de verdad tiene el puerto. Con `ss` compruebo que el estado es LISTEN y con `lsof` qué proceso lo tiene. Así no me fío solo del mensaje del programa.
+
+---
+
+## 3. Fase 2: `accept()`
+
+Después cambié el `input()` por `accept()`:
+
+```python
+conexion, direccion = servidor.accept()
+print("Cliente conectado:", direccion)
+```
+
+Al ejecutarlo, el servidor se quedó parado después del mensaje de escucha. Al principio parece que se ha colgado, pero no: `accept()` es **bloqueante** y está esperando a que llegue un cliente. Para probarlo, desde la otra terminal hice `nc 127.0.0.1 5000` y el servidor salió de la espera:
+
+```
+$ python3 servidor_tcp.py
+Servidor escuchando en 127.0.0.1:5000
+Cliente conectado: ('127.0.0.1', 35164)
+```
+
+- `5000` es el puerto del servidor.
+- `35164` es un puerto efímero que el sistema le da al cliente. Cambia en cada conexión.
+
+| Objeto | Qué es |
+|---|---|
+| `servidor` | Socket de escucha. Representa el servicio `127.0.0.1:5000`. |
+| `conexion` | Socket nuevo para hablar con ese cliente concreto. |
+| `direccion` | Tupla con la IP y el puerto del cliente. |
+
+**¿Por qué `accept()` devuelve otro socket?**
+
+Porque `servidor` tiene que seguir siendo el socket que escucha, el que está en la puerta esperando a más clientes. `conexion` es un canal exclusivo con el cliente que acaba de llegar. Si hablara por `servidor`, dejaría de poder escuchar.
+
+---
+
+
