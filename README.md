@@ -316,3 +316,32 @@ Conexión con el cliente cerrada
 Servidor cerrado
 ```
 ---
+
+## 14. Fase 11: protocolo de aplicación
+
+Un socket solo transporta bytes. El significado lo define el protocolo que se ponen de acuerdo el cliente y el servidor. Implementé tres comandos sencillos:
+
+| Comando | Respuesta |
+|---|---|
+| `HOLA\|nombre` | `OK\|Hola nombre` |
+| `HORA` | `OK\|HH:MM:SS` |
+| `SALIR` | `BYE` |
+| cualquier otra cosa | `ERROR\|Comando desconocido` |
+
+El servidor corta el mensaje con `split("|")`, mira la primera parte en mayúsculas y decide qué responder. Cada mensaje termina con `\n`.
+
+```
+Servidor escuchando en 127.0.0.1:5000
+Esperando a un cliente...
+Cliente conectado: ('127.0.0.1', 49248)
+Petición: HOLA|Yoana
+Respuesta: OK|Hola Yoana
+Petición: HORA
+Respuesta: OK|21:35:45
+Petición: SALIR
+Respuesta: BYE
+Conexión con el cliente cerrada
+Servidor cerrado
+```
+
+---

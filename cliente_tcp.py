@@ -12,12 +12,17 @@ except ConnectionRefusedError:
     cliente.close()
     exit()
 
-print("Conectado")
+print("Conectado. Comandos: HOLA|nombre, HORA, SALIR")
 
-cliente.sendall("HOLA\n".encode("utf-8"))
-cliente.sendall("MSG|Buenos días\n".encode("utf-8"))
-cliente.sendall("SALIR\n".encode("utf-8"))
-print("He enviado 3 mensajes con 3 sendall()")
+while True:
+    mensaje = input("> ")
+    if mensaje == "":
+        continue
+    cliente.sendall((mensaje + "\n").encode("utf-8"))
+    respuesta = cliente.recv(1024).decode("utf-8").strip()
+    print(respuesta)
+    if respuesta == "BYE":
+        break
 
 cliente.close()
 print("Cliente cerrado")

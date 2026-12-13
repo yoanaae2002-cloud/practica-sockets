@@ -1,8 +1,9 @@
 import socket
-import time
+from datetime import datetime
 
 HOST = "127.0.0.1"
 PUERTO = 5000
+SEGUNDOS_ESPERA = 60
 
 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
     servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -13,19 +14,41 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
 
     conexion, direccion = servidor.accept()
     print("Cliente conectado:", direccion)
+    conexion.settimeout(SEGUNDOS_ESPERA)
 
-    print("Espero 2 segundos para que lleguen todos los mensajes...")
-    time.sleep(2)
+    while True:
+        try:
+            datos = conexion.recv(1024)
+        except socket.timeout:
+            print("Tiempo agotado")
+            break
+        if datos == b"":
+            print("Cliente desconectado")
+            break
 
-    datos = conexion.recv(1024)
-    print("Recibido en un solo recv():", datos)
+        mensaje = datos.decode("utf-8").strip()
+        print("Petición:", mensaje)
 
-    texto = datos.decode("utf-8")
-    lista_mensajes = texto.split("\n")
+        partes = mensaje.split("|")
+        comando = partes[0].upper()
 
-    for mensaje in lista_mensajes:
-        if mensaje != "":
-            print("Mensaje separado:", mensaje)
+        if comando == "HOLA" and len(partes) >= 2:
+            respuesta = "OK|Hola " + partes[1]
+        elif comando == "HOLA":
+            respuesta = "ERROR|Falta el nombre"
+        elif comando == "HORA":
+            hora_actual = datetime.now().strftime("%H:%M:%S")
+            respuesta = "OK|" + hora_actual
+        elif comando == "SALIR":
+            respuesta = "BYE"
+        else:
+            respuesta = "ERROR|Comando desconocido"
+
+        print("Respuesta:", respuesta)
+        conexion.sendall((respuesta + "\n").encode("utf-8"))
+
+        if comando == "SALIR":
+            break
 
     conexion.close()
     print("Conexión con el cliente cerrada")
