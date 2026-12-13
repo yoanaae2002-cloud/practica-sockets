@@ -166,3 +166,40 @@ servidor.bind((HOST, PORT))
 **¿Para qué sirve `SO_REUSEADDR`?**
 
 Le pide al sistema operativo que me deje reutilizar la dirección local cuando el puerto se ha cerrado hace poco (conexiones en `TIME_WAIT`). Eso viene muy bien en desarrollo, porque puedo reiniciar el servidor sin esperar. Pero no es magia: **no** me deja usar un puerto que otro servidor tiene activo en `LISTEN`. Lo comprobé lanzando dos servidores a la vez con la opción puesta, y el segundo siguió dando `Address already in use`.
+---
+
+## 9. Fase 5: cliente TCP
+
+Hasta aquí `nc` era el cliente. Creé `cliente_tcp.py`, que se conecta con `connect()`:
+
+```python
+import socket
+
+HOST = "127.0.0.1"
+PORT = 5000
+
+with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as cliente:
+    try:
+        cliente.connect((HOST, PORT))
+    except ConnectionRefusedError:
+        print("No hay ningún servidor escuchando en ese puerto")
+        raise SystemExit(1)
+    print(f"Conectado a {HOST}:{PORT}")
+```
+
+Con el servidor arrancado, el cliente y el servidor muestran la conexión. Con el servidor apagado me salió `ConnectionRefusedError`, que significa que no hay nadie escuchando en ese puerto. Primero lo dejé sin controlar para leer el error y después lo capturé con el `try/except`.
+
+Sin capturar el error:
+```
+  File "/home/yoana/practica-sockets/cliente_tcp.py", line 7, in <module>
+    cliente.connect((HOST, PUERTO))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+
+```
+Después de capturar el error con el `try/except`:
+```
+No hay servidor escuchando
+````
+
+---
