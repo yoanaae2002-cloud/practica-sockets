@@ -387,3 +387,65 @@ Para cada situación indico qué hice, qué error salió y cómo lo diagnosticar
 ```
 
 ---
+## 16. Fase 13: UDP
+
+UDP utiliza datagramas y no necesita establecer una conexión previa. Por eso, en el ejemplo básico no necesita `listen()`, `accept()` ni `connect()`.
+
+**Servidor UDP (puerto 5001):**
+
+```python
+import socket
+
+HOST = "127.0.0.1"
+PORT = 5001
+
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as servidor:
+    servidor.bind((HOST, PORT))
+    print(f"UDP escuchando en {HOST}:{PORT}")
+    datos, direccion = servidor.recvfrom(1024)
+    print("Recibido de", direccion, datos.decode())
+    servidor.sendto(b"OK UDP", direccion)
+```
+
+**Cliente UDP:**
+
+```python
+import socket
+
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as cliente:
+    cliente.sendto(b"Hola UDP", ("127.0.0.1", 5001))
+    datos, direccion = cliente.recvfrom(1024)
+    print(datos.decode())
+```
+
+Con el servidor UDP arrancado, el cliente recibe `OK UDP`.
+
+Si ejecuto el cliente UDP sin tener el servidor arrancado, normalmente se queda esperando en `recvfrom()`, porque UDP no establece una conexión previa ni garantiza que el destinatario esté disponible.
+
+### Prueba 1: cliente y servidor UDP
+
+**Servidor:**
+
+```
+UNCONN 0 0 127.0.0.1:5001 0.0.0.0:*
+```
+
+**Cliente:**
+
+```
+OK UDP
+```
+
+`UNCONN` indica que el socket UDP no está conectado. La respuesta `OK UDP` confirma que el servidor ha recibido el mensaje del cliente y le ha enviado una respuesta.
+### Comparación TCP / UDP
+
+| TCP | UDP |
+|---|---|
+| `SOCK_STREAM` | `SOCK_DGRAM` |
+| `connect()` / `accept()` | `sendto()` / `recvfrom()` |
+| Orientado a conexión | Datagramas sin conexión |
+| Flujo de bytes | Conserva los datagramas |
+| Entrega fiable y ordenada | No garantiza entrega ni orden |
+
+TCP lo usaría cuando no puedo perder datos (un chat, archivos, comandos). UDP tiene sentido cuando importa más la rapidez que la fiabilidad (juegos, streaming, consultas pequeñas).
+
