@@ -345,3 +345,45 @@ Servidor cerrado
 ```
 
 ---
+
+## 15. Fase 12: errores provocados y diagnóstico
+
+Para cada situación indico qué hice, qué error salió y cómo lo diagnosticaría.
+
+### 15.1. Cliente sin servidor
+
+- **Qué hice:** ejecuté `cliente_tcp.py` con el servidor apagado.
+- **Error:** `ConnectionRefusedError`, No me sale el error porque lo habiamos corregido con el `try\except`.
+- **Diagnóstico:** con `ss -ltn | grep 5000` no sale nada, así que nadie escucha en ese puerto. Solución: arrancar primero el servidor.
+```
+    No hay servidor escuchando
+```
+### 15.2. Dos servidores en el mismo puerto
+
+- **Qué hice:** lancé `servidor_tcp.py` en dos terminales.
+- **Error:** `OSError: [Errno 98] Address already in use`.
+- **Diagnóstico:** `lsof -i :5000` me da el PID del que ya lo tiene. Lo cierro con `kill PID`.
+```
+    Traceback (most recent call last):
+    File "/home/yoana/practica-sockets/servidor_tcp.py", line 10, in <module>
+        servidor.bind((HOST, PUERTO))
+        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+    OSError: [Errno 98] Address already in use
+```
+
+### 15.3. Cliente conectado que no envía nada
+
+- **Qué hice:** conecté con `nc` y no escribí.
+- **Qué observé:** sin timeout `recv()` se queda esperando siempre, y con `settimeout(10)` salta el timeout a los 10 segundos.
+- **Diagnóstico:** una espera larga en `recv()` no es un fallo, es el comportamiento normal de una operación bloqueante.
+
+```
+    Servidor escuchando en 127.0.0.1:5000
+    Esperando a un cliente...
+    Cliente conectado: ('127.0.0.1', 35836)
+    Tiempo agotado
+    Conexión con el cliente cerrada
+    Servidor cerrado
+```
+
+---
