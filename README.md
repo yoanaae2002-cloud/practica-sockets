@@ -284,3 +284,35 @@ Servidor cerrado
 ```
 
 --- 
+## 13. Fase 10: TCP es un flujo de bytes
+
+**¿Por qué `recv(1024)` no significa "recibir un mensaje de 1024 bytes" ni "recibir exactamente un mensaje"?**
+
+Porque `recv(1024)` quiere decir "dame **hasta** 1024 bytes de lo que haya disponible". TCP es un flujo de bytes y no guarda los límites de los mensajes de mi aplicación. Dos `sendall()` seguidos pueden llegar juntos en un solo `recv()`, y un mensaje grande puede llegar partido en varios. En localhost con mensajes pequeños parece que coinciden siempre, pero mi diseño no puede depender de eso.
+
+Por eso hace falta un delimitador, como el salto de línea `\n`, o mandar la longitud del mensaje antes.
+
+```
+Servidor escuchando en 127.0.0.1:5000
+Esperando a un cliente...
+Cliente conectado: ('127.0.0.1', 40456)
+Espero 2 segundos para que lleguen todos los mensajes...
+Recibido en un solo recv(): b'HOLAMSG|Buenos d\xc3\xadasSALIR'
+Mensaje separado: HOLAMSG|Buenos díasSALIR
+Conexión con el cliente cerrada
+Servidor cerrado
+```
+
+```
+Servidor escuchando en 127.0.0.1:5000
+Esperando a un cliente...
+Cliente conectado: ('127.0.0.1', 50354)
+Espero 2 segundos para que lleguen todos los mensajes...
+Recibido en un solo recv(): b'HOLA\nMSG|Buenos d\xc3\xadas\nSALIR\n'
+Mensaje separado: HOLA
+Mensaje separado: MSG|Buenos días
+Mensaje separado: SALIR
+Conexión con el cliente cerrada
+Servidor cerrado
+```
+---

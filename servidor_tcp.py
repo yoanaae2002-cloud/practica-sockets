@@ -1,4 +1,5 @@
 import socket
+import time
 
 HOST = "127.0.0.1"
 PUERTO = 5000
@@ -12,23 +13,19 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
 
     conexion, direccion = servidor.accept()
     print("Cliente conectado:", direccion)
-    conexion.settimeout(10)
 
-    while True:
-        try:
-            datos = conexion.recv(1024)
-        except socket.timeout:
-            print(f"El cliente ha tardado demasiado")
-            break
-        if datos == b"":
-            print("Cliente desconectado")
-            break
-        mensaje = datos.decode("utf-8")
-        print("Recibido:", mensaje)
-        conexion.sendall(("ECO: " + mensaje).encode("utf-8"))
-        if mensaje.upper() == "SALIR":
-            print("El cliente ha pedido SALIR")
-            break
+    print("Espero 2 segundos para que lleguen todos los mensajes...")
+    time.sleep(2)
+
+    datos = conexion.recv(1024)
+    print("Recibido en un solo recv():", datos)
+
+    texto = datos.decode("utf-8")
+    lista_mensajes = texto.split("\n")
+
+    for mensaje in lista_mensajes:
+        if mensaje != "":
+            print("Mensaje separado:", mensaje)
 
     conexion.close()
     print("Conexión con el cliente cerrada")
