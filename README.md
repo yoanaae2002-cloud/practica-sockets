@@ -482,3 +482,28 @@ ConnectionResetError al intentar recibir una respuesta.
 **Arquitectura que propondría (sin implementarla):** que el hilo principal se quede solo en un bucle `while True` haciendo `accept()`, y que por cada cliente aceptado se lance un hilo nuevo  que se encargue de la conversación con ese cliente. Así `accept()` siempre está libre para el siguiente. Esto es justo lo que se hará en el chat multiusuario.
 
 ---
+## 18. Resumen de los errores y cómo se diagnostican
+
+| Situación | Qué se observa | Cómo se diagnostica |
+|---|---|---|
+| Cliente sin servidor | `ConnectionRefusedError` | `ss -ltn \| grep 5000` vacío |
+| Segundo servidor en el mismo puerto | `Address already in use` | `lsof -i :5000` |
+| Cliente conectado sin enviar | `recv()` espera o salta el timeout | Es una operación bloqueante |
+| Cliente se cierra | `recv()` devuelve `b""` | Cierre ordenado del otro extremo |
+| Servidor termina con cliente conectado | Reset o `BrokenPipe` en el cliente | El otro extremo desapareció |
+
+---
+
+## 19. Conclusión
+
+Con esta práctica aprendí que un socket es algo que utiliza el sistema operativo y que puedo comprobar con comandos como `ss` y `lsof`. También entendí que no basta con que el programa muestre un mensaje para saber que funciona correctamente. Aprendí la diferencia entre el socket que espera conexiones y el que se utiliza para comunicarse con un cliente, y que si `accept()` se queda esperando no significa que haya un error.
+
+Lo que más me costó fue entender cómo funciona TCP, ya que envía datos y no mensajes completos. Por eso es necesario utilizar separadores, como el salto de línea (`\n`), para saber dónde termina cada mensaje. El mini-reto me ayudó a entender que un servidor que trabaja con un solo hilo no puede atender a varios clientes al mismo tiempo.
+
+Como mejora, intentaría hacer que el servidor vaya guardando los datos recibidos hasta encontrar un salto de línea, en lugar de depender de un solo `recv()`. También utilizaría hilos para poder atender a varios clientes a la vez.
+---
+
+## 20. Webgrafía
+
+- Documento de la práctica guiada UT03 de Programación de Servicios y Procesos.
+- Documentación de Python, módulo `socket`: https://docs.python.org/3/library/socket.html
