@@ -203,3 +203,58 @@ No hay servidor escuchando
 ````
 
 ---
+
+## 10. Fases 6 y 7: bytes y servidor ECO
+
+Un socket no manda `str` de Python, manda **bytes**. Por eso hay que convertir:
+
+| Conversión | Código |
+|---|---|
+| `str` → `bytes` | `mensaje.encode("utf-8")` |
+| `bytes` → `str` | `datos.decode("utf-8")` |
+
+Probé con "Hola" y luego con `Mañana, canción, ñandú`. En el servidor, `datos` mostraba los bytes (por ejemplo `\xc3\xb1` para la `ñ`). Así vi por qué UTF-8 importa: **un carácter no siempre es un byte**. La `ñ` y las tildes ocupan dos bytes.
+
+El servidor ECO devuelve lo que recibe con el prefijo `ECO: `:
+
+```python
+# servidor
+datos = conexion.recv(1024)
+conexion.sendall(b"ECO: " + datos)
+
+# cliente
+cliente.sendall(b"Hola")
+respuesta = cliente.recv(1024)
+print(respuesta.decode("utf-8"))
+```
+
+El cliente manda `Hola` y recibe `ECO: Hola`. Usé `sendall()` y no `send()` porque `sendall()` intenta enviar todos los bytes.
+
+Servidor:
+```
+Servidor escuchando en 127.0.0.1:5000
+Esperando a un cliente...
+Cliente conectado: ('127.0.0.1', 41228)
+Recibido: Hola servidor, probando Yoana Álvarez Estévez
+Respuesta enviada
+
+```
+Cliente:
+```
+Conectado
+Mensaje enviado: Hola servidor, probando Yoana Álvarez Estévez
+Respuesta del servidor: ECO: Hola servidor, probando Yoana Álvarez Estévez
+
+```
+
+---
+
+## 11. Fase 8: varios mensajes
+
+Metí un bucle en el cliente y otro en el servidor para mantener una conversación sin reconectar cada vez. Se sale con `SALIR`.
+
+Probé también a cerrar el cliente con Ctrl+C. En ese caso el servidor recibe `b""` en `recv()` y muestra "El cliente ha cerrado la conexión".
+
+**¿Qué significa `recv() == b""`?** Que el otro extremo ha cerrado la conexión de forma ordenada. No es un mensaje vacío normal, es el aviso de que ya no va a mandar más. Si no lo controlo, el servidor se quedaría en un bucle infinito.
+
+---

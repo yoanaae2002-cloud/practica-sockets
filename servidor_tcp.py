@@ -13,11 +13,17 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
     conexion, direccion = servidor.accept()
     print("Cliente conectado:", direccion)
 
-    datos = conexion.recv(1024)
-    print("Recibido:", datos.decode("utf-8"))
-
-    conexion.sendall(b"ECO: " + datos)
-    print("Respuesta enviada")
+    while True:
+        datos = conexion.recv(1024)
+        if datos == b"":
+            print("Cliente desconectado")
+            break
+        mensaje = datos.decode("utf-8")
+        print("Recibido:", mensaje)
+        conexion.sendall(("ECO: " + mensaje).encode("utf-8"))
+        if mensaje.upper() == "SALIR":
+            print("El cliente ha pedido SALIR")
+            break
 
     conexion.close()
     print("Conexión con el cliente cerrada")
