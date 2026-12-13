@@ -102,4 +102,67 @@ Porque `servidor` tiene que seguir siendo el socket que escucha, el que está en
 
 ---
 
+## 4. Fase 3: cerrar bien con `with`
 
+Una conexión no se puede quedar abierta sin control. Reescribí el servidor con `with`, que cierra el socket al salir del bloque aunque haya una excepción:
+
+```python
+import socket
+
+HOST = "127.0.0.1"
+PORT = 5000
+
+with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
+    servidor.bind((HOST, PORT))
+    servidor.listen()
+    print(f"Servidor escuchando en {HOST}:{PORT}")
+    conexion, direccion = servidor.accept()
+    with conexion:
+        print("Cliente conectado:", direccion)
+print("Servidor finalizado")
+```
+
+Se cierra primero `conexion` (el socket del cliente) y luego `servidor` (el de escucha). Para comprobarlo conecté con `nc`, vi que el servidor terminaba solo y volvía al prompt, y después `ss -ltn | grep 5000` ya no mostraba nada, así que el puerto quedó liberado.
+
+```
+$ python3 servidor_tcp.py
+Servidor escuchando en 127.0.0.1:5000
+Cliente conectado: ('127.0.0.1', 47418)
+Servidor finalizado
+$ ss -ltn | grep 5000
+(sin salida: el puerto ya no está en LISTEN)
+```
+---
+
+## 5. Fase 4: `Address already in use`
+
+Durante el desarrollo voy a reiniciar el servidor muchas veces, así que tenía que saber diagnosticar este error. Para provocarlo, arranqué `servidor_tcp.py` en una terminal y, mientras estaba esperando, lo lancé otra vez en la segunda. El segundo falló:
+
+```
+Traceback (most recent call last):
+  File "/home/yoana/practica-sockets/servidor_tcp.py", line 7, in <module>
+    servidor.bind((HOST, PORT))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+OSError: [Errno 98] Address already in use
+```
+
+Lo que significa es que el puerto 5000 ya lo tiene otro proceso, y no puedo hacer `bind` dos veces a la misma dirección. Para diagnosticarlo usé `ss` y `lsof`:
+
+```
+LISTEN 0      128         127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=2614,fd=3))
+COMMAND  PID  USER FD   TYPE DEVICE SIZE/OFF NODE NAME
+python3 2614 yoana 3u  IPv4 252621      0t0  TCP localhost:5000 (LISTEN)
+```
+
+Con eso localicé el PID del proceso que ocupaba el puerto y lo cerré con `kill PID`. No usé `kill -9`, porque forzar la muerte del proceso es el último recurso: primero hay que intentar terminarlo de forma normal.
+
+Después añadí `SO_REUSEADDR` antes de `bind()`:
+
+```python
+servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+servidor.bind((HOST, PORT))
+```
+
+**¿Para qué sirve `SO_REUSEADDR`?**
+
+Le pide al sistema operativo que me deje reutilizar la dirección local cuando el puerto se ha cerrado hace poco (conexiones en `TIME_WAIT`). Eso viene muy bien en desarrollo, porque puedo reiniciar el servidor sin esperar. Pero no es magia: **no** me deja usar un puerto que otro servidor tiene activo en `LISTEN`. Lo comprobé lanzando dos servidores a la vez con la opción puesta, y el segundo siguió dando `Address already in use`.
